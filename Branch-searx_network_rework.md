@@ -170,3 +170,18 @@ class OnlineProcessor(EngineProcessor):
                 self.extend_container(result_container, start_time, search_results)
     ...
 ```
+
+## searx.webapp.image_proxy
+
+```python
+@app.route('/image_proxy', methods=['GET'])
+def image_proxy():
+        ...
+        network = get_network('image_proxy')
+        http_client = network.get_http_client()
+        resp = http_client.stream(method='GET', url=url, headers=request_headers, allow_redirects=True, timeout=30)
+        ...
+```
+
+Here no `NetworkContext` = no retry mechanism.
+May be, it would be better to keep the `NetworkContext` and add `NetworkContextOneShot` class (`NetworkContext` without retry)--> so there is one way to use a `Network`.
