@@ -96,8 +96,8 @@ print('HTTP runtime:', context.get_total_time())
 classDiagram
 direction TB
 class Network {
-    def get_http_client(self) -> ABCHTTPClient
-    def get_context(self, start_time: int, timeout: float) -> NetworkContext
+    get_http_client(self) -> ABCHTTPClient
+    get_context(self, start_time: int, timeout: float) -> NetworkContext
 }
 ```
 
