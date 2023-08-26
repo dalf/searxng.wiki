@@ -1,4 +1,6 @@
-### searx.network.client
+## searx.network.client
+
+`HTTPClientSoftError` and `TorHTTPClient` are the two clients intended to be used by the other modules:
 
 ```mermaid
 classDiagram
@@ -13,7 +15,7 @@ class ABCHTTPClient {
 }
 
 class OneHTTPClient {
-    +httpx.AsyncClient client
+    -httpx.AsyncClient client
 }
 
 class HTTPClient
@@ -33,3 +35,71 @@ note for HTTPClient "Wrap multiple OneHTTPClient,\nsince verify and max_redirect
 note for HTTPClientSoftError "Check response and raise\nexception according to user configuration"
 note for TorHTTPClient "HTTPClient that make sure\nit is connect through Tor"
 ```
+
+## searx.network.context
+
+Deal with 
+
+* total timeout
+* record HTTP runtime
+* what to do when there is an HTTP error
+
+The life time of an network context is one user query.
+
+Various implementations define what to do when there is an exception in an engine:
+* `NetworkContextRetryFunction` gets another HTTP client, and try again the whole function.
+* `NetworkContextRetryDifferentHTTPClient` gets another HTTP client, and try again the query.
+* `NetworkContextRetrySameHTTPClient` try again the query with the same HTTP client.
+
+```mermaid
+classDiagram
+direction TB
+class TimeHTTPClientWrapper {
+    __init__(self, http_client: ABCHTTPClient)
+}
+class NetworkContext {
+    <<abstract>>
+    def call(self, func, *args, **kwargs)*
+    def get_http_client(self)
+    def get_total_time(self)
+    def multi_requests(self, request_list)
+}
+
+ABCHTTPClient <|-- TimeHTTPClientWrapper
+
+NetworkContext <|-- NetworkContextRetryFunction
+NetworkContext <|-- NetworkContextRetrySameHTTPClient
+NetworkContext <|-- NetworkContextRetryDifferentHTTPClient
+
+note for TimeHTTPClientWrapper "Wrap an ABCHTTPClient and record runtime\nand set timeout according to the context"
+```
+
+Usage example (see `searx.network.__init__`):
+```python
+context = NetworkContextRetryFunction(...)  # or another implementation
+
+def my_engine():
+    http_client = context.get_http_client()
+    ip_ifconfig = http_client.request("GET", "https://ifconfig.me/")
+    print(ip_ifconfig)
+    ip_myip = http_client.request("GET", "https://api.myip.com").json()["ip"]
+    print(ip_myip)
+    assert ip_ifconfig == ip_myip  # always true with NetworkContextRetryFunction and NetworkContextRetrySameHTTPClient
+
+result = context.call(my_engine)
+print('HTTP runtime:', context.get_total_time())
+```
+
+## searx.network.network
+
+```mermaid
+classDiagram
+direction TB
+class Network {
+    def get_http_client(self) -> ABCHTTPClient
+    def get_context(self, start_time: int, timeout: float) -> NetworkContext
+}
+```
+
+* With the method `get_context`, the network class creates a `NetworkContext` per engine and per user query.
+* Currently, `get_http_client` is still useful for the image proxy.
