@@ -1,4 +1,6 @@
-## searx.network.client
+Architecture of `searx.network` in the branch [searx_network_rework](https://github.com/dalf/searxng/tree/searx_network_rework)
+
+## `searx.network.client`
 
 `HTTPClientSoftError` and `TorHTTPClient` are the two clients intended to be used by the other modules.
 
@@ -36,7 +38,7 @@ note for HTTPClientSoftError "Check response and raise\nexception according to u
 note for TorHTTPClient "HTTPClient that make sure\nit is connect through Tor"
 ```
 
-## searx.network.context
+## `searx.network.context`
 
 Deal with 
 
@@ -90,7 +92,7 @@ result = context.call(my_engine)
 print('HTTP runtime:', context.get_total_time())
 ```
 
-## searx.network.network
+## `searx.network.network`
 
 ```mermaid
 classDiagram
@@ -106,9 +108,64 @@ class Network {
 
 Later [`SuspendedStatus`](https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/search/processors/abstract.py#L24-L57) can be by `ABCHTTPClient`, and updated by the instances of `NetworkContext`, so a broken proxy can be skipped.
 
+---
+
 In the current master branch, there are multiple HTTP client per (proxy, IP address), see:
 * https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L219-L228 
 * https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L265-L267
 * https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L182-L207
 
 This make the recording the status per (proxy, IP address) difficult.
+
+Also, in the current master branch, the class `Network` send the HTTP request using a httpx.AsyncClient directly, dealing with the retry mechanism. In the branch searx_network_rework, this has been delegate to the modules `searx.network.client` and `searx.network.context`.
+
+## `searx.network.__init__`
+
+```python
+def call(func: Callable[P, R], *args, **kwargs) -> R
+  """Forward the call to the call method of the current NetworkContext
+
+  Crash if there is no current NetworkContext
+  """
+
+def context_for_thread(network_name: str, start_time: int, timeout: float)
+  """Create a `NetworkContext` using the `Network` named `network_name`.
+  """
+
+def request(method, url, **kwargs) -> httpx.Response:
+  """Use the current NetworkContext to send the request or use a ABCHTTPClient from the default Network
+  """
+
+def multi_requests(request_list: List["Request"]) -> List[Union[httpx.Response, Exception]]:
+  """Use the current NetworkContext to send the requests
+
+  Crash if there is no current NetworkContext
+  """
+```
+
+## `searx.search.processors.online.OnlineProcessor`
+
+https://github.com/dalf/searxng/blob/6992afe3eee633bdd6c0b7da6e8c61b91e9007b7/searx/search/processors/online.py#L46-L48
+
+https://github.com/dalf/searxng/blob/6992afe3eee633bdd6c0b7da6e8c61b91e9007b7/searx/search/processors/online.py#L154-L158
+
+```python
+class OnlineProcessor(EngineProcessor):
+
+    ...
+
+    def initialize(self):
+        with searx.network.context_for_thread(self.engine_name, default_timer(), self.engine.timeout):
+            searx.network.call(super().initialize)
+
+    ...
+
+    def search(self, query, params, result_container, start_time, timeout_limit):
+        try:
+            with searx.network.context_for_thread(self.engine_name, start_time, timeout_limit):
+                # send requests and parse the results
+                search_results = searx.network.call(self._search_basic, query, params)
+                # extend_container in the network context to get the HTTP runtime
+                self.extend_container(result_container, start_time, search_results)
+    ...
+```
