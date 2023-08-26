@@ -1,6 +1,6 @@
 ## searx.network.client
 
-`HTTPClientSoftError` and `TorHTTPClient` are the two clients intended to be used by the other modules:
+`HTTPClientSoftError` and `TorHTTPClient` are the two clients intended to be used by the other modules.
 
 ```mermaid
 classDiagram
@@ -103,3 +103,12 @@ class Network {
 
 * With the method `get_context`, the network class creates a `NetworkContext` per engine and per user query.
 * Currently, `get_http_client` is still useful for the image proxy.
+
+Later [`SuspendedStatus`](https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/search/processors/abstract.py#L24-L57) can be by `ABCHTTPClient`, and updated by the instances of `NetworkContext`, so a broken proxy can be skipped.
+
+In the current master branch, there are multiple HTTP client per (proxy, IP address), see:
+* https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L219-L228 
+* https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L265-L267
+* https://github.com/searxng/searxng/blob/0647f83a3ea3ce2bd8c5f5fc59bb676be2a790e2/searx/network/network.py#L182-L207
+
+This make the recording the status per (proxy, IP address) difficult.
