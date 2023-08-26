@@ -121,6 +121,9 @@ Also, in the current master branch, the class `Network` send the HTTP request us
 
 ## `searx.network.__init__`
 
+As before, inside the engine we don't care about the Network, NetworkContext:
+* `searx.network.get(...)` will use the right thing according to the context.
+
 ```python
 def call(func: Callable[P, R], *args, **kwargs) -> R
   """Forward the call to the call method of the current NetworkContext.
