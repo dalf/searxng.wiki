@@ -123,7 +123,8 @@ Also, in the current master branch, the class `Network` send the HTTP request us
 
 ```python
 def call(func: Callable[P, R], *args, **kwargs) -> R
-  """Forward the call to the call method of the current NetworkContext
+  """Forward the call to the call method of the current NetworkContext.
+  --> func might be called multiple times according to the retry mechanism.
 
   Crash if there is no current NetworkContext
   """
