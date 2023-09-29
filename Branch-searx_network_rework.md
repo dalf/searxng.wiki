@@ -17,7 +17,7 @@ class ABCHTTPClient {
 }
 
 class OneHTTPClient {
-    -httpx.AsyncClient client
+    -httpx.Client client
 }
 
 class BaseHTTPClient
