@@ -2,7 +2,7 @@ Architecture of `searx.network` in the branch [searx_network_rework](https://git
 
 ## `searx.network.client`
 
-`HTTPClientSoftError` and `TorHTTPClient` are the two clients intended to be used by the other modules.
+`HTTPClient` and `TorHTTPClient` are the two classes intended to be used by the other modules.
 
 ```mermaid
 classDiagram
@@ -63,8 +63,9 @@ class NetworkContext {
     <<abstract>>
     def call(self, func, *args, **kwargs)*
     def get_http_client(self)
-    def get_total_time(self)
-    def multi_requests(self, request_list)
+    def get_http_runtime(self)
+    def request(self, *args, **kwargs)
+    def stream(self, *args, **kwargs)
 }
 
 ABCHTTPClient <|-- TimeHTTPClientWrapper
