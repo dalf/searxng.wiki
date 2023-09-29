@@ -20,21 +20,21 @@ class OneHTTPClient {
     -httpx.AsyncClient client
 }
 
+class BaseHTTPClient
 class HTTPClient
-class HTTPClientSoftError
 class TorHTTPClient
 
 ABCHTTPClient <|-- OneHTTPClient
-ABCHTTPClient <|-- HTTPClient
-HTTPClient <|-- HTTPClientSoftError
-HTTPClientSoftError <|-- TorHTTPClient
+ABCHTTPClient <|-- BaseHTTPClient
+BaseHTTPClient<|-- HTTPClient
+HTTPClient <|-- TorHTTPClient
 
-HTTPClient "1" <-- "*" OneHTTPClient : one per (verify, max_redirects)
+BaseHTTPClient "1" <-- "*" OneHTTPClient : one per (verify, max_redirects)
 
 note for ABCHTTPClient "Abstract client, abstract methods in italic"
-note for OneHTTPClient "Wrap a httpx.AsyncClient\nThis class deals with async code\nnot the others"
-note for HTTPClient "Wrap multiple OneHTTPClient,\nsince verify and max_redirects parameters\nare set on the constructor of httpx.AsyncClient not per request"
-note for HTTPClientSoftError "Check response and raise\nexception according to user configuration"
+note for OneHTTPClient "Wrap a httpx.Client"
+note for BaseHTTPClient "Wrap multiple OneHTTPClient,\nsince verify and max_redirects parameters\nare set on the constructor of httpx.Client not per request"
+note for HTTPClient "Check response and raise\nexceptions according to the user configuration"
 note for TorHTTPClient "HTTPClient that make sure\nit is connect through Tor"
 ```
 
